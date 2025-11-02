@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Impulso Web3</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.5.2/dist/web3.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+</head>
+<body class="text-white has-morpho-nav" style="background-color: #0a0a0a;">
+    <!-- Canvas para partículas interactivas estilo Morpho -->
+    <canvas id="morpho-canvas" class="fixed w-full h-full" style="z-index: 0;"></canvas>
+    
+    <nav class="morpho-nav">
+        <div class="nav-container">
+            <div class="flex items-center space-x-4">
+                <a href="#" class="nav-brand">Impulso Web3</a>
+                <div class="nav-links hidden md:flex">
+                    <button class="morpho-rounded-button morpho-nav-button" data-nav="home">Inicio</button>
+                    <button class="morpho-rounded-button morpho-nav-button" data-nav="creadores">Creadores</button>
+                    <button class="morpho-rounded-button morpho-nav-button" data-nav="apoyar">Apoyar Comunidad</button>
+                    <button class="morpho-rounded-button morpho-nav-button" data-nav="fondo">Fondo de Incentivos</button>
+                    <button class="morpho-rounded-button morpho-nav-button" data-nav="finanzas">Finanzas & Retiros</button>
+                </div>
+            </div>
+            <div class="nav-actions">
+                <div class="hidden md:block morpho-select-wrapper">
+                    <select id="networkSelector" class="morpho-select" style="display: none;">
+                        <option value="arbitrumSepolia">Arbitrum Sepolia</option>
+                        <option value="arbitrumOne">Arbitrum One</option>
+                        <option value="scrollSepolia">Scroll Sepolia</option>
+                        <option value="scroll">Scroll Mainnet</option>
+                    </select>
+                    <div class="morpho-custom-select">
+                        <div class="morpho-custom-select-trigger">
+                            <span class="morpho-select-value">Arbitrum Sepolia</span>
+                            <svg class="morpho-select-arrow" width="12" height="8" viewBox="0 0 12 8" fill="none">
+                                <path d="M1 1L6 6L11 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <div class="morpho-custom-select-options">
+                            <div class="morpho-custom-option" data-value="arbitrumSepolia">
+                                <span class="option-text">Arbitrum Sepolia</span>
+                                <span class="option-badge">Testnet</span>
+                            </div>
+                            <div class="morpho-custom-option" data-value="arbitrumOne">
+                                <span class="option-text">Arbitrum One</span>
+                                <span class="option-badge">Mainnet</span>
+                            </div>
+                            <div class="morpho-custom-option" data-value="scrollSepolia">
+                                <span class="option-text">Scroll Sepolia</span>
+                                <span class="option-badge">Testnet</span>
+                            </div>
+                            <div class="morpho-custom-option" data-value="scroll">
+                                <span class="option-text">Scroll Mainnet</span>
+                                <span class="option-badge">Mainnet</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="balanceContainer" class="morpho-balance hidden">
+                    <span>Saldo: </span>
+                    <span id="balance">0</span>
+                </div>
+                <div class="relative">
+                    <button id="connectWallet" class="morpho-rounded-button morpho-button-grey morpho-primary morpho-button-parent">
+                        <span id="walletText">Conectar Wallet</span>
+                    </button>
+                    <div id="walletDropdown" class="morpho-dropdown hidden absolute right-0 mt-2 w-72 rounded-lg shadow-xl z-50">
+                        <div class="p-4">
+                            <!-- Información de la Wallet -->
+                            <div class="flex items-center space-x-3 mb-4 pb-4 border-b border-gray-700">
+                                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center">
+                                    <i class="fas fa-wallet text-white text-sm"></i>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="text-sm font-semibold text-white truncate" id="walletAddress">0x0000...0000</div>
+                                    <div class="text-xs text-gray-400 truncate" id="walletNetwork">Arbitrum Sepolia</div>
+                                </div>
+                            </div>
+
+                            <!-- Estadísticas -->
+                            <div class="mb-4 space-y-2">
+                                <div class="flex items-center justify-between text-sm">
+                                    <span class="text-gray-400">Saldo:</span>
+                                    <span id="dropdownBalance" class="text-white font-semibold">0 ETH</span>
+                                </div>
+                                <div class="flex items-center justify-between text-sm">
+                                    <span class="text-gray-400">Estado:</span>
+                                    <span id="dropdownSubscriptionStatus" class="text-sm font-semibold text-red-400">No miembro</span>
+                                </div>
+                            </div>
+
+                            <!-- Acciones de Wallet -->
+                            <div class="border-t border-gray-700 pt-3 space-y-2">
+                                <button id="changeAccountBtn" class="w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg bg-gray-800 hover:bg-gray-700 transition-colors text-white">
+                                    <div class="flex items-center space-x-2">
+                                        <i class="fas fa-exchange-alt"></i>
+                                        <span>Cambiar Cuenta</span>
+                                    </div>
+                                    <i class="fas fa-chevron-right text-xs"></i>
+                                </button>
+                                
+                                <button id="dropdownSubscribeButton" onclick="subscribe()" class="w-full flex items-center justify-center px-3 py-2 text-sm rounded-lg bg-purple-600 hover:bg-purple-700 transition-colors text-white">
+                                    <i class="fas fa-crown mr-2"></i>
+                                    <span>Suscribirse</span>
+                                </button>
+                                
+                                <button id="dropdownUnsubscribeButton" onclick="unsubscribe()" class="hidden w-full flex items-center justify-center px-3 py-2 text-sm rounded-lg bg-yellow-600 hover:bg-yellow-700 transition-colors text-white">
+                                    <i class="fas fa-times-circle mr-2"></i>
+                                    <span>Cancelar Suscripción</span>
+                                </button>
+                            </div>
+
+                            <!-- Desconectar -->
+                            <div class="border-t border-gray-700 pt-3 mt-3">
+                                <button id="disconnectWallet" class="w-full flex items-center justify-center px-3 py-2 text-sm rounded-lg bg-red-600/20 hover:bg-red-600/30 border border-red-600/30 transition-colors text-red-400">
+                                    <i class="fas fa-sign-out-alt mr-2"></i>
+                                    <span>Desconectar Wallet</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container-morpho py-8 relative z-10">
+        <!-- Navegación móvil -->
+        <div class="nav-mobile-morpho">
+            <button data-nav="home">Inicio</button>
+            <button data-nav="creadores">Creadores</button>
+            <button data-nav="apoyar">Apoyar</button>
+            <button data-nav="fondo">Fondo</button>
+            <button data-nav="finanzas">Finanzas</button>
+        </div>
+        
+        <!-- Hero Section con Título y Descripción -->
+        <section class="hero-title-section">
+            <div class="hero-content">
+                <h1 class="hero-title">Impulso Web3</h1>
+                <p class="hero-description">
+                    Plataforma de inclusión financiera y economía creativa construida sobre Arbitrum. 
+                    Conectamos comunidades con herramientas DeFi, sistemas de pago inclusivos y 
+                    tecnologías de creadores para construir un ecosistema Web3 más accesible y equitativo.
+                </p>
+            </div>
+        </section>
+        
+        <!-- Hero Section con Círculo Animado -->
+        <section class="hero-circle-section">
+            <div class="circle-container">
+                <!-- El logo se dibujará en el canvas, pero necesitamos un elemento HTML para referencia -->
+                <div id="circle-logo" class="circle-logo">
+                    <div class="logo-text">Impulso<br>Web3</div>
+                </div>
+            </div>
+            <div class="scroll-indicator">
+                <i class="fas fa-chevron-down"></i>
+            </div>
+        </section>
+        
+        <!-- Secciones por categoría -->
+        <section id="section-home" class="section-morpho">
+            <h2 class="section-morpho-title text-gradient-morpho">Explora las categorías</h2>
+            <p class="section-morpho-subtitle">Selecciona una categoría para ver funcionalidades y comenzar.</p>
+            <div class="grid-morpho grid-morpho-3">
+                <div class="morpho-card scroll-reveal-enhanced">
+                    <h3 class="text-xl font-light mb-3">Finanzas y Sistemas de Pago para la Inclusión</h3>
+                    <p class="text-gray-400 mb-4">Ahorro, pagos por QR, remesas y microcréditos en Arbitrum.</p>
+                    <button class="btn-morpho btn-morpho-ghost" data-nav="finanzas">Ver más</button>
+                </div>
+                <div class="morpho-card scroll-reveal-enhanced">
+                    <h3 class="text-xl font-light mb-3">Creatividad y Economía de Creadores</h3>
+                    <p class="text-gray-400 mb-4">Suscripciones, regalías y colaboración equitativa.</p>
+                    <button class="btn-morpho btn-morpho-ghost" data-nav="creadores">Ver más</button>
+                </div>
+                <div class="morpho-card scroll-reveal-enhanced">
+                    <h3 class="text-xl font-light mb-3">Innovación en Arbitrum</h3>
+                    <p class="text-gray-400 mb-4">One, Stylus, Orbit: velocidad, bajo costo y seguridad de Ethereum.</p>
+                    <button class="btn-morpho btn-morpho-ghost" data-nav="arbitrum">Ver más</button>
+                </div>
+            </div>
+            
+            <!-- Segunda fila de categorías -->
+            <div class="grid-morpho grid-morpho-3 mt-6">
+                <div class="morpho-card scroll-reveal-enhanced">
+                    <h3 class="text-xl font-light mb-3">DeFi & Sistemas de Pago en Scroll</h3>
+                    <p class="text-gray-400 mb-4">Aplicaciones financieras innovadoras construidas sobre zkEVM de Scroll.</p>
+                    <button class="btn-morpho btn-morpho-ghost" data-nav="scroll">Ver más</button>
+                </div>
+            </div>
+
+            <!-- Features solo en Inicio -->
+            <div class="grid-morpho grid-morpho-3 mt-12">
+                <div class="morpho-card scroll-reveal-enhanced">
+                    <div class="text-4xl mb-4">💳</div>
+                    <h3 class="text-xl font-light mb-3">Pagos Inclusivos</h3>
+                    <p class="text-gray-400 mb-6">Cobra con QR, envía remesas y paga con stablecoins.</p>
+                    <button class="btn-morpho btn-morpho-accent" data-nav="finanzas">
+                        Ir a Finanzas
+                    </button>
+                </div>
+
+                <div class="morpho-card scroll-reveal-enhanced">
+                    <div class="text-4xl mb-4">🎨</div>
+                    <h3 class="text-xl font-light mb-3">Creadores</h3>
+                    <p class="text-gray-400 mb-6">Suscripciones, regalías justas y experiencias con tu audiencia.</p>
+                    <button class="btn-morpho btn-morpho-accent" data-nav="creadores">
+                        Ir a Creadores
+                    </button>
+                </div>
+
+                <div class="morpho-card scroll-reveal-enhanced">
+                    <div class="text-4xl mb-4">⚡</div>
+                    <h3 class="text-xl font-light mb-3">Arbitrum L2</h3>
+                    <p class="text-gray-400 mb-6">Pagos y productos DeFi rápidos y económicos en Arbitrum.</p>
+                    <button class="btn-morpho btn-morpho-accent" data-nav="arbitrum">
+                        Ir a Arbitrum
+                    </button>
+                </div>
+                
+                <div class="morpho-card scroll-reveal-enhanced">
+                    <div class="text-4xl mb-4">🚀</div>
+                    <h3 class="text-xl font-light mb-3">Scroll zkEVM</h3>
+                    <p class="text-gray-400 mb-6">DeFi y pagos con velocidad, seguridad y compatibilidad nativa de Ethereum.</p>
+                    <button class="btn-morpho btn-morpho-accent" data-nav="scroll">
+                        Ir a Scroll
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats solo en Inicio -->
+            <section class="mt-12">
+                <div class="grid-morpho grid-morpho-3">
+                    <div class="stats-card-morpho scroll-reveal-enhanced">
+                        <div class="stats-number">1,234</div>
+                        <div class="stats-label">Miembros Activos</div>
+                    </div>
+                    <div class="stats-card-morpho scroll-reveal-enhanced">
+                        <div class="stats-number">$500K</div>
+                        <div class="stats-label">Invertidos</div>
+                    </div>
+                    <div class="stats-card-morpho scroll-reveal-enhanced">
+                        <div class="stats-number">24</div>
+                        <div class="stats-label">Comunidades Aliadas</div>
+                    </div>
+                </div>
+            </section>
+        </section>
+
+        <section id="section-finanzas-old" class="section-morpho hidden">
+            <div class="flex items-center gap-4 mb-6 flex-wrap">
+                <h2 class="section-morpho-title text-gradient-morpho">Finanzas y Sistemas de Pago para la Inclusión</h2>
+                <span class="badge-morpho">
+                    <i class="fas fa-code"></i> Powered by Stylus (Rust)
+                </span>
+            </div>
+            <p class="section-morpho-subtitle">Ampliar el acceso a herramientas financieras justas y transparentes. Nuestros contratos están escritos en Rust usando Arbitrum Stylus para máximo rendimiento y seguridad.</p>
+            <ul class="list-morpho mb-8">
+                <li>Sistemas de pago con QR/NFC/WhatsApp</li>
+                <li>Préstamos y microcréditos comunitarios</li>
+                <li>Stablecoins para ahorro y remesas</li>
+            </ul>
+            <div class="grid-morpho grid-morpho-3">
+                <button class="btn-morpho btn-morpho-accent" id="cta-pago-qr">Pagar por QR</button>
+                <button class="btn-morpho btn-morpho-accent" id="cta-generar-qr">Generar QR para Cobro</button>
+                <button class="btn-morpho btn-morpho-accent" id="cta-remesa">Enviar remesa</button>
+            </div>
+
+            <!-- Balance del Contrato Stylus -->
+            <div class="morpho-card mt-8">
+                <h3 class="text-xl font-light mb-6 flex items-center gap-2">
+                    <i class="fas fa-wallet"></i>
+                    Balance en Contrato Stylus
+                </h3>
+                <div class="grid-morpho grid-morpho-3 mb-6">
+                    <div class="stats-card-morpho">
+                        <div class="text-sm text-gray-400 mb-2">Balance Depositado</div>
+                        <div id="stylusBalance" class="stats-number text-2xl">0.0000 ETH</div>
+                    </div>
+                    <div class="stats-card-morpho">
+                        <div class="text-sm text-gray-400 mb-2">Estado</div>
+                        <div id="stylusStatus" class="text-lg font-light text-green-400">✓ Conectado</div>
+                    </div>
+                    <div class="stats-card-morpho">
+                        <button onclick="refreshStylusBalance()" class="btn-morpho btn-morpho-primary w-full">
+                            <i class="fas fa-sync-alt"></i>Actualizar
+                        </button>
+                    </div>
+                </div>
+                <div class="text-sm text-gray-400 flex items-center gap-2">
+                    <i class="fas fa-info-circle"></i>
+                    Deposita fondos primero para usar pagos con el contrato Stylus. Los pagos se realizarán desde tu balance depositado.
+                </div>
+            </div>
+
+            <!-- Depositar en Contrato Stylus -->
+            <div class="morpho-card mt-6">
+                <h3 class="text-xl font-light mb-4">💳 Depositar en Contrato Stylus</h3>
+                <p class="text-gray-400 mb-6 text-sm">Deposita ETH en el contrato Stylus para poder realizar pagos usando el contrato inteligente.</p>
+                <div class="grid-morpho grid-morpho-3">
+                    <input id="depositAmount" type="number" step="0.0001" min="0.0001" class="input-morpho" placeholder="Monto a depositar (ETH)">
+                    <button id="depositButton" class="btn-morpho btn-morpho-accent">
+                        <i class="fas fa-arrow-down"></i>Depositar
+                    </button>
+                    <button id="withdrawButton" class="btn-morpho btn-morpho-ghost">
+                        <i class="fas fa-arrow-up"></i>Retirar
+                    </button>
+                </div>
+                <input id="withdrawAmount" type="number" step="0.0001" min="0.0001" class="input-morpho mt-4 w-full md:w-auto" placeholder="Monto a retirar (ETH)" style="display: none;">
+            </div>
+
+            <!-- Remesas Form -->
+            <div class="morpho-card mt-8">
+                <h3 class="section-morpho-title mb-6">Enviar Remesa</h3>
+                <div class="mb-6 p-4 morpho-card">
+                    <div class="flex items-center gap-3">
+                        <input type="checkbox" id="useStylusPayment" checked class="rounded">
+                        <label for="useStylusPayment" class="text-gray-300 cursor-pointer">
+                            <strong>Usar Contrato Stylus</strong> (pagos desde balance depositado - más seguro y eficiente)
+                        </label>
+                    </div>
+                </div>
+                <div class="grid-morpho grid-morpho-3">
+                    <input id="remesaAddress" class="input-morpho" placeholder="Dirección destino 0x...">
+                    <input id="remesaAmount" type="number" step="0.0001" min="0" class="input-morpho" placeholder="Monto">
+                    <button id="remesaSendBtn" class="btn-morpho btn-morpho-accent">Enviar</button>
+                </div>
+                <p class="text-sm text-gray-400 mt-4">
+                    <span id="paymentMethod">Se usará el contrato Stylus</span> si tienes balance suficiente, sino se usará transferencia nativa.
+                </p>
+            </div>
+        </section>
+
+        <section id="section-creadores" class="section-morpho hidden">
+            <div class="flex items-center gap-4 mb-6 flex-wrap">
+                <h2 class="section-morpho-title text-gradient-morpho">Creadores</h2>
+                <span class="badge-morpho">
+                    <i class="fas fa-code"></i> Powered by Stylus (Rust)
+                </span>
+            </div>
+            <p class="section-morpho-subtitle">Registro de artistas y gestión de contenido.</p>
+
+            <div class="morpho-card mt-6">
+                <h3 class="text-xl font-light mb-4">🪪 Registro de Artista</h3>
+                <div class="grid-morpho grid-morpho-3">
+                    <input id="artistName" class="input-morpho" placeholder="Nombre del artista" />
+                    <button id="registerArtistBtn" class="btn-morpho btn-morpho-accent">Registrar</button>
+                </div>
+                <div class="text-sm text-gray-400 mt-3" id="registerArtistStatus"></div>
+            </div>
+
+            <div class="morpho-card mt-6">
+                <h3 class="text-xl font-light mb-4">🎵 Mis Canciones</h3>
+                <div id="mySongsList" class="space-y-3">
+                    <p class="text-gray-400 text-sm">Aún no has subido canciones.</p>
+                </div>
+            </div>
+
+            <div class="morpho-card mt-6">
+                <h3 class="text-xl font-light mb-4">➕ Subir Canción</h3>
+                <div class="grid-morpho grid-morpho-3">
+                    <input id="songTitle" class="input-morpho" placeholder="Título" />
+                    <input id="songIpfs" class="input-morpho" placeholder="Hash IPFS" />
+                    <button id="uploadSongBtn" class="btn-morpho btn-morpho-accent">Subir</button>
+                </div>
+                <div class="text-sm text-gray-400 mt-3" id="uploadSongStatus"></div>
+            </div>
+        </section>
+
+        <!-- Apoyar Comunidad -->
+        <section id="section-apoyar" class="section-morpho hidden">
+            <div class="flex items-center gap-4 mb-6 flex-wrap">
+                <h2 class="section-morpho-title text-gradient-morpho">Apoyar Comunidad</h2>
+            </div>
+            <p class="section-morpho-subtitle">Explora, dona y revisa tu historial de apoyo.</p>
+
+            <div class="morpho-card mt-6">
+                <h3 class="text-xl font-light mb-4">❤️ Explorar Canciones</h3>
+                <div id="exploreSongsList" class="space-y-3">
+                    <p class="text-gray-400 text-sm">Cargando catálogo...</p>
+                </div>
+            </div>
+
+            <div class="morpho-card mt-6">
+                <h3 class="text-xl font-light mb-4">💰 Mis Donaciones</h3>
+                <div id="myDonations" class="space-y-2">
+                    <p class="text-gray-400 text-sm">Sin donaciones registradas.</p>
+                </div>
+            </div>
+
+            <div class="morpho-card mt-6">
+                <h3 class="text-xl font-light mb-4">🏆 Ranking de Donadores</h3>
+                <div id="donorsTop" class="space-y-2">
+                    <p class="text-gray-400 text-sm">Aún no hay ranking.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Fondo de Incentivos (vista: Top de Canciones con sus 3 top donadores) -->
+        <section id="section-fondo" class="section-morpho hidden">
+            <div class="flex items-center gap-4 mb-6 flex-wrap">
+                <h2 class="section-morpho-title text-gradient-morpho">Top de Canciones</h2>
+            </div>
+            <p class="section-morpho-subtitle">Mejores canciones por apoyo recibido y sus 3 principales donadores (datos de ejemplo).</p>
+
+            <div class="space-y-6">
+                <!-- Canción 1 -->
+                <div class="morpho-card">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xl font-light">#1 — "Horizontes"</h3>
+                        <span class="text-sm text-gray-400">Total recibido: 12.40 ETH</span>
+                    </div>
+                    <div class="text-sm text-gray-400 mb-4">Artista: 0xAbcD...1234</div>
+                    <div class="grid-morpho grid-morpho-3">
+                        <div class="stats-card-morpho">
+                            <div class="text-xs text-gray-400">Top 1</div>
+                            <div class="text-sm">0x91f3...a9c1</div>
+                            <div class="text-green-400">5.00 ETH</div>
+                        </div>
+                        <div class="stats-card-morpho">
+                            <div class="text-xs text-gray-400">Top 2</div>
+                            <div class="text-sm">0x22ce...77bb</div>
+                            <div class="text-green-400">3.40 ETH</div>
+                        </div>
+                        <div class="stats-card-morpho">
+                            <div class="text-xs text-gray-400">Top 3</div>
+                            <div class="text-sm">0x8a10...c021</div>
+                            <div class="text-green-400">2.15 ETH</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Canción 2 -->
+                <div class="morpho-card">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xl font-light">#2 — "Luz y Sombra"</h3>
+                        <span class="text-sm text-gray-400">Total recibido: 9.05 ETH</span>
+                    </div>
+                    <div class="text-sm text-gray-400 mb-4">Artista: 0xFfEe...09d1</div>
+                    <div class="grid-morpho grid-morpho-3">
+                        <div class="stats-card-morpho">
+                            <div class="text-xs text-gray-400">Top 1</div>
+                            <div class="text-sm">0x5b33...0a51</div>
+                            <div class="text-green-400">4.20 ETH</div>
+                        </div>
+                        <div class="stats-card-morpho">
+                            <div class="text-xs text-gray-400">Top 2</div>
+                            <div class="text-sm">0x7e11...bc91</div>
+                            <div class="text-green-400">2.10 ETH</div>
+                        </div>
+                        <div class="stats-card-morpho">
+                            <div class="text-xs text-gray-400">Top 3</div>
+                            <div class="text-sm">0x19aa...44d3</div>
+                            <div class="text-green-400">1.75 ETH</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Canción 3 -->
+                <div class="morpho-card">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xl font-light">#3 — "Raíces"</h3>
+                        <span class="text-sm text-gray-400">Total recibido: 6.32 ETH</span>
+                    </div>
+                    <div class="text-sm text-gray-400 mb-4">Artista: 0x016A...9fB2</div>
+                    <div class="grid-morpho grid-morpho-3">
+                        <div class="stats-card-morpho">
+                            <div class="text-xs text-gray-400">Top 1</div>
+                            <div class="text-sm">0xA1a1...b0b0</div>
+                            <div class="text-green-400">2.70 ETH</div>
+                        </div>
+                        <div class="stats-card-morpho">
+                            <div class="text-xs text-gray-400">Top 2</div>
+                            <div class="text-sm">0xC2c2...d3d3</div>
+                            <div class="text-green-400">2.05 ETH</div>
+                        </div>
+                        <div class="stats-card-morpho">
+                            <div class="text-xs text-gray-400">Top 3</div>
+                            <div class="text-sm">0xE3e3...e4e4</div>
+                            <div class="text-green-400">1.15 ETH</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Finanzas & Retiros (Admin) -->
+        <section id="section-finanzas" class="section-morpho hidden">
+            <div class="flex items-center gap-4 mb-6 flex-wrap">
+                <h2 class="section-morpho-title text-gradient-morpho">Finanzas & Retiros</h2>
+            </div>
+            <p class="section-morpho-subtitle">Panel administrativo para fondos del sistema.</p>
+
+            <div class="morpho-card mt-6">
+                <h3 class="text-xl font-light mb-4">💼 Balance del Sistema</h3>
+                <div class="grid-morpho grid-morpho-3">
+                    <div class="stats-card-morpho">
+                        <div class="text-sm text-gray-400 mb-2">System Balance</div>
+                        <div id="adminSystemBalance" class="stats-number text-2xl">0.0000 ETH</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="morpho-card mt-6">
+                <h3 class="text-xl font-light mb-4">🔄 Retiro Manual</h3>
+                <div class="grid-morpho grid-morpho-3">
+                    <input id="withdrawTo" class="input-morpho" placeholder="Dirección destino" />
+                    <input id="withdrawAmountAdmin" type="number" step="0.0001" min="0" class="input-morpho" placeholder="Monto (ETH)" />
+                    <button id="withdrawManualBtn" class="btn-morpho btn-morpho-accent">Retirar</button>
+                </div>
+                <div class="text-sm text-gray-400 mt-3" id="withdrawManualStatus"></div>
+            </div>
+
+            <div class="morpho-card mt-6">
+                <h3 class="text-xl font-light mb-4">⚙️ Configurar Retiros Automáticos</h3>
+                <div class="grid-morpho grid-morpho-3">
+                    <input id="autoTarget" class="input-morpho" placeholder="Destino" />
+                    <input id="autoThreshold" type="number" step="0.0001" min="0" class="input-morpho" placeholder="Umbral (ETH)" />
+                    <input id="autoInterval" type="number" min="1" class="input-morpho" placeholder="Intervalo (s)" />
+                </div>
+                <div class="mt-3">
+                    <button id="saveAutoConfigBtn" class="btn-morpho btn-morpho-primary">Guardar configuración</button>
+                </div>
+                <div class="text-sm text-gray-400 mt-3" id="autoConfigStatus"></div>
+            </div>
+
+            <div class="morpho-card mt-6">
+                <h3 class="text-xl font-light mb-4">🚀 Ejecutar Retiro Automático</h3>
+                <button id="autoWithdrawBtn" class="btn-morpho btn-morpho-accent">Ejecutar ahora</button>
+                <div class="text-sm text-gray-400 mt-3" id="autoWithdrawStatus"></div>
+            </div>
+        </section>
+
+        <section id="section-arbitrum" class="section-morpho hidden">
+            <h2 class="section-morpho-title text-gradient-morpho">Introducción a Arbitrum</h2>
+            <p class="text-xl text-gray-300 mb-8">En un mundo donde las blockchains enfrentan el trilema de escalabilidad, <strong class="text-purple-400">Arbitrum ofrece la velocidad y bajo costo que necesitamos</strong>.</p>
+            
+            <div class="bg-gradient-to-r from-purple-600/20 to-blue-600/20 rounded-lg p-6 mb-8">
+                <p class="text-lg text-gray-200 mb-4"><strong>Arbitrum es la solución de Capa 2 (Layer 2) líder para escalar Ethereum.</strong></p>
+                <p class="text-gray-300">Une a desarrolladores, usuarios y aplicaciones en un ecosistema poderoso para transacciones rápidas, económicas y seguras.</p>
+                <p class="text-gray-300 mt-4">Con Arbitrum, puedes construir cualquier tipo de aplicación descentralizada —DeFi, NFTs, gaming, DAOs— cualquier servicio que necesites para escalar sin comprometer la seguridad de Ethereum.</p>
+            </div>
+
+            <!-- Arbitrum One -->
+            <div class="bg-gray-800/80 backdrop-blur-sm rounded-lg p-6 mb-6">
+                <h3 class="text-2xl font-bold mb-4 text-purple-400">⚡ Arbitrum One: Rollup Optimista (Optimistic Rollup)</h3>
+                <p class="text-gray-300 mb-4">Es la cadena principal de Arbitrum que procesa transacciones fuera de Ethereum (off-chain) pero hereda la seguridad de Ethereum (on-chain).</p>
+                <p class="text-gray-300 mb-4">Funciona bajo el concepto de "optimismo": asume que todas las transacciones son válidas a menos que alguien pruebe lo contrario durante el período de desafío (7 días).</p>
+                <div class="bg-gray-700/50 rounded p-4">
+                    <p class="text-gray-200"><strong>Ventajas:</strong></p>
+                    <ul class="list-disc list-inside text-gray-300 mt-2 space-y-1">
+                        <li>Puedes ejecutar contratos inteligentes exactamente igual que en Ethereum</li>
+                        <li>Tarifas hasta <strong class="text-green-400">90% más bajas</strong></li>
+                        <li>Velocidad hasta <strong class="text-green-400">10x mayor</strong></li>
+                        <li>Mantiene la seguridad y descentralización de Ethereum</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Arbitrum Stylus -->
+            <div class="bg-gray-800/80 backdrop-blur-sm rounded-lg p-6 mb-6">
+                <h3 class="text-2xl font-bold mb-4 text-purple-400">🚀 Arbitrum Stylus: La Siguiente Generación de Smart Contracts</h3>
+                <p class="text-gray-300 mb-4">Una tecnología revolucionaria que permite escribir contratos inteligentes en múltiples lenguajes de programación como <strong>Rust, C, C++</strong>, además de Solidity.</p>
+                <p class="text-gray-300 mb-4">Ofrece hasta <strong class="text-green-400">10x mejor rendimiento</strong> comparado con contratos en Solidity, gracias a la compilación a WebAssembly (WASM).</p>
+                <div class="bg-gray-700/50 rounded p-4">
+                    <p class="text-gray-200"><strong>Ejemplos de ventajas con Stylus:</strong></p>
+                    <ul class="list-disc list-inside text-gray-300 mt-2 space-y-1">
+                        <li><strong>Contratos en Rust:</strong> Mayor seguridad, mejor rendimiento</li>
+                        <li><strong>Interoperabilidad total:</strong> Los contratos en diferentes lenguajes pueden comunicarse entre sí</li>
+                        <li><strong>Costos reducidos:</strong> Gas más eficiente gracias a optimizaciones de WASM</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Arbitrum Orbit -->
+            <div class="bg-gray-800/80 backdrop-blur-sm rounded-lg p-6 mb-6">
+                <h3 class="text-2xl font-bold mb-4 text-purple-400">🌐 Arbitrum Orbit: Crea Tu Propia Blockchain L3</h3>
+                <p class="text-gray-300 mb-4">Una plataforma que permite a cualquier proyecto crear su propia cadena (Layer 3) sobre Arbitrum.</p>
+                <p class="text-gray-300 mb-4">Puedes personalizar gas tokens, privacidad, permisos y más, mientras aprovechas la infraestructura de Arbitrum.</p>
+                <p class="text-gray-300"><strong>Ideal para:</strong> empresas, DAOs y proyectos que necesitan su propia blockchain sin construir todo desde cero.</p>
+            </div>
+
+            <!-- Resumen -->
+            <div class="bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg p-6 mb-6">
+                <p class="text-xl text-white mb-4"><strong>La seguridad de Ethereum, pero con la velocidad y costos de una blockchain moderna.</strong></p>
+                <p class="text-white/90">Puedes construir cualquier aplicación descentralizada en el lenguaje de programación que desees (con Stylus), y hacerlo escalable sin sacrificar la seguridad de Ethereum.</p>
+            </div>
+
+            <!-- ¿Por qué Arbitrum? -->
+            <div class="bg-gray-800/80 backdrop-blur-sm rounded-lg p-6">
+                <h3 class="text-2xl font-bold mb-4">✅ ¿Por qué Arbitrum?</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-500 mr-3 mt-1"></i>
+                        <div>
+                            <strong class="text-gray-200">Compatible con Ethereum:</strong>
+                            <p class="text-gray-400">Misma EVM, mismo código Solidity</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-500 mr-3 mt-1"></i>
+                        <div>
+                            <strong class="text-gray-200">Ultra rápido:</strong>
+                            <p class="text-gray-400">Confirmaciones en segundos</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-500 mr-3 mt-1"></i>
+                        <div>
+                            <strong class="text-gray-200">Costos bajos:</strong>
+                            <p class="text-gray-400">Hasta 95% más barato que Ethereum</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-500 mr-3 mt-1"></i>
+                        <div>
+                            <strong class="text-gray-200">Seguro:</strong>
+                            <p class="text-gray-400">Hereda la seguridad de Ethereum</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-500 mr-3 mt-1"></i>
+                        <div>
+                            <strong class="text-gray-200">Ecosistema robusto:</strong>
+                            <p class="text-gray-400">Miles de aplicaciones y desarrolladores</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-500 mr-3 mt-1"></i>
+                        <div>
+                            <strong class="text-gray-200">Innovación continua:</strong>
+                            <p class="text-gray-400">Stylus, Orbit y más tecnologías emergentes</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CTAs -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
+                <button class="bg-purple-600 hover:bg-purple-700 px-4 py-3 rounded" id="cta-pagar-arbitrum">Pagar en Arbitrum</button>
+                <button class="bg-purple-600 hover:bg-purple-700 px-4 py-3 rounded" id="cta-defi-arbitrum">Probar DeFi</button>
+                <button class="bg-purple-600 hover:bg-purple-700 px-4 py-3 rounded" id="cta-crosschain">Cross-chain demo</button>
+            </div>
+        </section>
+
+        <!-- Sección DeFi & Sistemas de Pago en Scroll -->
+        <section id="section-scroll" class="section-morpho hidden">
+            <div class="flex items-center gap-4 mb-6 flex-wrap">
+                <h2 class="section-morpho-title text-gradient-morpho">DeFi & Sistemas de Pago en Scroll</h2>
+                <span class="badge-morpho">
+                    <i class="fas fa-layer-group"></i> Powered by zkEVM
+                </span>
+            </div>
+            <p class="section-morpho-subtitle">El track DeFi y Sistemas de Pago en Scroll invita a los participantes a aprovechar la velocidad, seguridad y compatibilidad de esta capa 2 basada en zkEVM para construir la próxima generación de aplicaciones financieras.</p>
+            
+            <div class="bg-gradient-to-r from-blue-600/20 to-purple-600/20 rounded-lg p-6 mb-8">
+                <p class="text-lg text-gray-200 mb-4"><strong>Scroll ofrece un entorno ideal para desarrollar soluciones de pagos y productos DeFi eficientes</strong></p>
+                <p class="text-gray-300">Con costos reducidos y una experiencia de usuario fluida, Scroll es la plataforma perfecta para construir aplicaciones financieras que transformen la manera en que interactuamos con las finanzas onchain.</p>
+            </div>
+
+            <ul class="list-morpho mb-8">
+                <li>Aplicaciones DeFi escalables con compatibilidad nativa de Ethereum</li>
+                <li>Sistemas de pago eficientes con costos reducidos</li>
+                <li>Velocidad y seguridad gracias a zkEVM</li>
+                <li>Experiencia de usuario fluida y accesible</li>
+                <li>Herramientas financieras innovadoras y escalables</li>
+            </ul>
+
+            <div class="grid-morpho grid-morpho-3 mb-8">
+                <div class="morpho-card">
+                    <div class="text-4xl mb-4">🔐</div>
+                    <h3 class="text-xl font-light mb-3">Seguridad zkEVM</h3>
+                    <p class="text-gray-400">Combinación de pruebas zero-knowledge con compatibilidad total de EVM para máxima seguridad y eficiencia.</p>
+                </div>
+                
+                <div class="morpho-card">
+                    <div class="text-4xl mb-4">⚡</div>
+                    <h3 class="text-xl font-light mb-3">Velocidad y Escalabilidad</h3>
+                    <p class="text-gray-400">Procesa transacciones rápidamente con costos de gas significativamente reducidos comparado con Ethereum mainnet.</p>
+                </div>
+                
+                <div class="morpho-card">
+                    <div class="text-4xl mb-4">🔄</div>
+                    <h3 class="text-xl font-light mb-3">Compatibilidad Total</h3>
+                    <p class="text-gray-400">Ejecuta contratos de Solidity sin modificaciones. Mismo código, mejor rendimiento y menores costos.</p>
+                </div>
+            </div>
+
+            <div class="morpho-card mb-8">
+                <h3 class="text-xl font-light mb-4">🌐 Acerca de Scroll</h3>
+                <p class="text-gray-300 mb-4">Scroll es una capa 2 de Ethereum basada en zkEVM que ofrece compatibilidad bytecode-level con Ethereum. Esto significa que puedes desplegar tus contratos existentes sin cambios y aprovechar:</p>
+                
+                <div class="bg-gray-700/50 rounded p-4">
+                    <p class="text-gray-200 mb-3"><strong>Ventajas clave de Scroll:</strong></p>
+                    <ul class="list-disc list-inside text-gray-300 space-y-2">
+                        <li><strong>zkEVM nativo:</strong> Pruebas zero-knowledge para máxima seguridad y eficiencia</li>
+                        <li><strong>Costos reducidos:</strong> Hasta un 95% más económico que Ethereum mainnet</li>
+                        <li><strong>Velocidad mejorada:</strong> Confirmaciones rápidas con alta throughput</li>
+                        <li><strong>Compatibilidad total:</strong> Funciona con todas las herramientas y librerías de Ethereum</li>
+                        <li><strong>Escalabilidad:</strong> Diseñado para soportar el crecimiento de aplicaciones DeFi</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="morpho-card">
+                <h3 class="text-xl font-light mb-4">🚀 Casos de Uso</h3>
+                <div class="grid-morpho grid-morpho-2 gap-4">
+                    <div>
+                        <h4 class="text-lg font-light mb-2 text-purple-400">💳 Sistemas de Pago</h4>
+                        <p class="text-gray-400">Construye soluciones de pago eficientes con costos bajos para usuarios y comerciantes.</p>
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-light mb-2 text-purple-400">🏦 Protocolos DeFi</h4>
+                        <p class="text-gray-400">Desarrolla lending, borrowing y trading protocols con escalabilidad mejorada.</p>
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-light mb-2 text-purple-400">💸 Remesas y Transferencias</h4>
+                        <p class="text-gray-400">Facilita transferencias de valor internacionales con costos mínimos.</p>
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-light mb-2 text-purple-400">📊 Trading y Liquidez</h4>
+                        <p class="text-gray-400">Crea DEXs y plataformas de liquidez con mejor experiencia de usuario.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-8">
+                <h3 class="text-xl font-light mb-4">✨ Se buscan proyectos que integren la tecnología de Scroll</h3>
+                <p class="text-gray-300 mb-6">Para crear herramientas financieras innovadoras, accesibles y escalables, capaces de transformar la manera en que interactuamos con las finanzas onchain.</p>
+                <div class="grid-morpho grid-morpho-3">
+                    <button class="btn-morpho btn-morpho-accent" onclick="alert('Conecta tu wallet para comenzar a construir en Scroll')">
+                        <i class="fas fa-rocket mr-2"></i>Construir en Scroll
+                    </button>
+                    <button class="btn-morpho btn-morpho-primary" onclick="window.open('https://docs.scroll.io/', '_blank')">
+                        <i class="fas fa-book mr-2"></i>Documentación Scroll
+                    </button>
+                    <button class="btn-morpho btn-morpho-ghost" onclick="alert('Asegúrate de tener ETH en Scroll Sepolia para gas')">
+                        <i class="fas fa-info-circle mr-2"></i>Obtener ETH Testnet
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección Desplegar Stylus -->
+        <section id="section-deploy" class="mt-12 hidden">
+            <div class="flex items-center gap-4 mb-4">
+                <h2 class="text-3xl font-bold">Desplegar Contrato Stylus</h2>
+                <span class="bg-gradient-to-r from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                    <i class="fas fa-rocket"></i> Developer Tools
+                </span>
+            </div>
+            <p class="text-gray-300 mb-6">Despliega tu contrato inteligente escrito en Rust directamente desde el navegador usando MetaMask.</p>
+
+            <div class="bg-gray-800/80 rounded-lg p-6 mb-6">
+                <h3 class="text-xl font-bold mb-4">📋 Requisitos</h3>
+                <ul class="list-disc list-inside text-gray-300 space-y-2 mb-4">
+                    <li>MetaMask instalado y conectado</li>
+                    <li>Red configurada: Arbitrum Sepolia o Arbitrum One</li>
+                    <li>ETH suficiente para gas (recomendado: 0.01+ ETH)</li>
+                    <li>Archivo WASM compilado del contrato</li>
+                </ul>
+            </div>
+
+            <div class="bg-gray-800/80 rounded-lg p-6 mb-6">
+                <h3 class="text-xl font-bold mb-4">🚀 Desplegar Contrato</h3>
+                
+                <div class="space-y-4">
+                    <!-- Cargar archivo WASM -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">
+                            Cargar archivo WASM del contrato
+                        </label>
+                        <input type="file" id="wasmFileInput" accept=".wasm" class="block w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-purple-600 file:text-white hover:file:bg-purple-700">
+                        <p class="text-xs text-gray-500 mt-1">Archivo: payments-contract.wasm o tu contrato compilado</p>
+                    </div>
+
+                    <!-- Información del archivo -->
+                    <div id="wasmInfo" class="hidden bg-gray-700/50 rounded p-4">
+                        <div class="grid grid-cols-2 gap-4 text-sm">
+                            <div>
+                                <span class="text-gray-400">Tamaño:</span>
+                                <span id="wasmSize" class="ml-2 font-mono text-purple-400"></span>
+                            </div>
+                            <div>
+                                <span class="text-gray-400">Estado:</span>
+                                <span id="wasmStatus" class="ml-2 text-green-400">✓ Listo</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botón de despliegue -->
+                    <div class="flex items-center gap-4">
+                        <button id="deployButton" class="bg-purple-600 hover:bg-purple-700 px-6 py-3 rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                            <i class="fas fa-rocket mr-2"></i>Desplegar Contrato
+                        </button>
+                        <button id="deployQuickButton" class="bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg font-bold">
+                            <i class="fas fa-bolt mr-2"></i>Desplegar Payments Contract (Precompilado)
+                        </button>
+                    </div>
+
+                    <!-- Estado del despliegue -->
+                    <div id="deployStatus" class="hidden bg-gray-700/50 rounded p-4">
+                        <div class="flex items-center gap-2 mb-2">
+                            <i class="fas fa-spinner fa-spin text-purple-400"></i>
+                            <span class="font-bold" id="deployStatusText">Desplegando...</span>
+                        </div>
+                        <div class="text-sm text-gray-300 space-y-1">
+                            <div id="deployStep1" class="text-gray-500">⏳ Paso 1: Preparando despliegue...</div>
+                            <div id="deployStep2" class="text-gray-500">⏳ Paso 2: Enviando transacción de despliegue...</div>
+                            <div id="deployStep3" class="text-gray-500">⏳ Paso 3: Activando contrato...</div>
+                        </div>
+                    </div>
+
+                    <!-- Resultado del despliegue -->
+                    <div id="deployResult" class="hidden bg-gradient-to-r from-green-600/20 to-blue-600/20 rounded-lg p-6 border border-green-500/30">
+                        <h4 class="text-xl font-bold mb-4 text-green-400">
+                            <i class="fas fa-check-circle mr-2"></i>¡Contrato desplegado exitosamente!
+                        </h4>
+                        <div class="space-y-3">
+                            <div>
+                                <span class="text-gray-400">Dirección del contrato:</span>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <code id="deployedAddress" class="bg-gray-900 px-3 py-2 rounded font-mono text-purple-400"></code>
+                                    <button onclick="copyAddress()" class="bg-gray-700 hover:bg-gray-600 px-3 py-2 rounded text-sm">
+                                        <i class="fas fa-copy mr-1"></i>Copiar
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="text-gray-400">Hash de transacción:</span>
+                                <div class="mt-1">
+                                    <a id="deployTxHash" href="#" target="_blank" class="text-purple-400 hover:text-purple-300 underline"></a>
+                                </div>
+                            </div>
+                            <div class="mt-4 p-3 bg-yellow-600/20 rounded border border-yellow-500/30">
+                                <p class="text-sm text-yellow-300">
+                                    <i class="fas fa-exclamation-triangle mr-2"></i>
+                                    <strong>Importante:</strong> Copia esta dirección y actualízala en <code class="bg-gray-900 px-2 py-1 rounded">contracts-arbitrum.js</code>
+                                </p>
+                            </div>
+                            <button onclick="updateContractsFile()" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded">
+                                <i class="fas fa-save mr-2"></i>Actualizar contracts-arbitrum.js automáticamente
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enlace a pruebas -->
+            <div class="bg-blue-600/20 rounded-lg p-6 mb-6 border border-blue-500/30">
+                <h3 class="text-xl font-bold mb-3 text-blue-400">
+                    <i class="fas fa-flask mr-2"></i>Página de Pruebas
+                </h3>
+                <p class="text-gray-300 mb-4">Prueba todas las funciones del contrato Stylus de forma interactiva.</p>
+                <a href="test-stylus.html" target="_blank" class="inline-block bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg font-bold">
+                    <i class="fas fa-external-link-alt mr-2"></i>Abrir Página de Pruebas
+                </a>
+            </div>
+
+            <!-- Información adicional -->
+            <div class="bg-gray-800/80 rounded-lg p-6">
+                <h3 class="text-xl font-bold mb-4">ℹ️ Información</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-300">
+                    <div>
+                        <strong class="text-purple-400">Ubicación del WASM:</strong>
+                        <p class="mt-1">payments-contract/target/wasm32-unknown-unknown/release/stylus_hello_world.wasm</p>
+                    </div>
+                    <div>
+                        <strong class="text-purple-400">Deployer Contract:</strong>
+                        <p class="mt-1 font-mono">0xcEcba2F1DC234f70Dd89F2041029807F8D03A990</p>
+                    </div>
+                    <div>
+                        <strong class="text-purple-400">Costo estimado:</strong>
+                        <p class="mt-1">~0.001 - 0.01 ETH (depende del tamaño)</p>
+                    </div>
+                    <div>
+                        <strong class="text-purple-400">Tiempo estimado:</strong>
+                        <p class="mt-1">2-5 minutos (2 transacciones)</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="mt-16 py-8 relative z-10" style="background-color: rgba(10, 10, 10, 0.9); backdrop-filter: blur(20px); border-top: 0.5px solid rgba(255, 255, 255, 0.08);">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <h3 class="text-xl font-bold text-purple-500 mb-4">Impulso Web3</h3>
+                    <p class="text-gray-400">Pagos inclusivos, economía de creadores y DeFi en Arbitrum</p>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold text-purple-500 mb-4">Enlaces Rápidos</h3>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-400 hover:text-purple-500 transition-colors">Inicio</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-purple-500 transition-colors">Finanzas Inclusivas</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-purple-500 transition-colors">Creadores</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold text-purple-500 mb-4">Redes Sociales</h3>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-purple-500 transition-colors"><i class="fab fa-twitter text-2xl"></i></a>
+                        <a href="#" class="text-gray-400 hover:text-purple-500 transition-colors"><i class="fab fa-discord text-2xl"></i></a>
+                        <a href="#" class="text-gray-400 hover:text-purple-500 transition-colors"><i class="fab fa-telegram text-2xl"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-8 pt-8 border-t border-gray-700 text-center text-gray-400">
+                <p>© 2024 Impulso Web3. Todos los derechos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Asistente IA: botón y ventana de chat -->
+    <button id="chatToggle" class="fixed bottom-6 right-6 bg-purple-600 hover:bg-purple-700 text-white rounded-full w-14 h-14 flex items-center justify-center shadow-lg z-50">
+        <i class="fas fa-comment-dots text-2xl"></i>
+    </button>
+    <div id="chatWindow" class="hidden fixed bottom-24 right-6 w-80 max-w-[90vw] bg-gray-800 rounded-xl shadow-2xl z-50 overflow-hidden border border-purple-600/30">
+        <div class="flex items-center justify-between px-4 py-3 bg-gray-900 border-b border-purple-600/30">
+            <div class="flex items-center space-x-2">
+                <i class="fas fa-robot text-purple-400"></i>
+                <span id="chatTitle" class="font-semibold">Asistente</span>
+            </div>
+            <button id="chatClose" class="text-gray-400 hover:text-white"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="chatMessages" class="p-3 space-y-3 max-h-96 overflow-y-auto bg-gray-800"></div>
+        <form id="chatForm" class="flex items-center gap-2 p-3 bg-gray-900 border-t border-purple-600/30">
+            <input id="chatInput" type="text" class="flex-1 bg-gray-700 text-white px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-600" placeholder="Escribe tu pregunta..." autocomplete="off" />
+            <button type="submit" class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg"><i class="fas fa-paper-plane"></i></button>
+        </form>
+    </div>
+
+    <!-- Modal de Membresía -->
+    <div id="membershipModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-gray-800 rounded-lg p-8 max-w-md w-full mx-4 transform transition-all duration-300 scale-95 opacity-0">
+            <div class="text-center">
+                <div class="text-purple-500 text-6xl mb-4">
+                    <i class="fas fa-crown"></i>
+                </div>
+                <h3 class="text-2xl font-bold mb-4">¡Se requiere membresía!</h3>
+                <p class="text-gray-300 mb-6">Para acceder a esta funcionalidad, necesitas ser miembro de Impulso Web3.</p>
+                <div class="flex space-x-4 justify-center">
+                    <button class="bg-purple-600 hover:bg-purple-700 px-6 py-3 rounded-lg transition-all duration-300" onclick="closeMembershipModal()">
+                        <i class="fas fa-times mr-2"></i>Cancelar
+                    </button>
+                    <button class="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 px-6 py-3 rounded-lg transition-all duration-300" onclick="buyMembership()">
+                        <i class="fas fa-shopping-cart mr-2"></i>Comprar Membresía
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Inversión -->
+    <div id="investmentModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-gray-800 rounded-lg p-8 max-w-md w-full mx-4 transform transition-all duration-300 scale-95 opacity-0">
+            <div class="text-center">
+                <div class="text-purple-500 text-6xl mb-4">
+                    <i class="fas fa-coins"></i>
+                </div>
+                <h3 class="text-2xl font-bold mb-4">Invertir en el Proyecto</h3>
+                <p class="text-gray-300 mb-6">Ingresa el monto que deseas invertir</p>
+                <div class="mb-6">
+                    <input type="number" id="investmentAmount" class="w-full bg-gray-700 text-white px-4 py-2 rounded-lg mb-2" placeholder="Monto" min="0.001" step="0.001">
+                    <p class="text-sm text-gray-400">Monto mínimo: 0.001</p>
+                </div>
+                <div class="flex space-x-4 justify-center">
+                    <button onclick="closeInvestmentModal()" class="bg-gray-600 hover:bg-gray-700 px-6 py-3 rounded-lg transition-all duration-300">
+                        <i class="fas fa-times mr-2"></i>Cancelar
+                    </button>
+                    <button onclick="confirmInvestment()" class="bg-purple-600 hover:bg-purple-700 px-6 py-3 rounded-lg transition-all duration-300">
+                        <i class="fas fa-check mr-2"></i>Confirmar Inversión
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pagar por QR -->
+    <div id="payQrModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 items-center justify-center">
+        <div class="bg-gray-800 rounded-lg p-6 w-full max-w-lg mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Pagar por QR</h3>
+                <button class="text-gray-400 hover:text-white" onclick="closePayQrModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="space-y-4">
+                <div class="text-sm text-gray-400">Escanea un código QR con la cámara para cargar dirección y monto.</div>
+                <video id="qrVideo" class="w-full rounded bg-black"></video>
+                <canvas id="qrCanvas" class="hidden"></canvas>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <input id="qrPayAddress" class="bg-gray-700 text-white px-3 py-2 rounded" placeholder="Dirección destino 0x...">
+                    <input id="qrPayAmount" type="number" step="0.0001" min="0" class="bg-gray-700 text-white px-3 py-2 rounded" placeholder="Monto">
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded" onclick="stopQrScan()">Detener cámara</button>
+                    <button class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded" onclick="confirmQrPayment()">Pagar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Generar QR de Cobro -->
+    <div id="genQrModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 items-center justify-center">
+        <div class="bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Generar QR para Cobro</h3>
+                <button class="text-gray-400 hover:text-white" onclick="closeGenQrModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="space-y-4">
+                <div class="grid grid-cols-1 gap-3">
+                    <input id="genQrTo" class="bg-gray-700 text-white px-3 py-2 rounded" placeholder="Dirección a cobrar (tu 0x...)" />
+                    <input id="genQrAmount" type="number" step="0.0001" min="0" class="bg-gray-700 text-white px-3 py-2 rounded" placeholder="Monto" />
+                </div>
+                <div id="genQrContainer" class="flex items-center justify-center bg-gray-900 rounded p-4"></div>
+                <div class="flex justify-end">
+                    <button class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded" onclick="generatePaymentQr()">Generar QR</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <!-- Script para partículas interactivas estilo Morpho -->
+    <script src="morpho-particles.js"></script>
+    <!-- QR libs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.min.js"></script>
+    <!-- Configuración de redes y contratos -->
+    <script src="networks.js"></script>
+    <script src="contracts-arbitrum.js"></script>
+    <script src="stylus-contracts.js"></script>
+    <script src="app.js"></script>
+    <script src="creators-community.js"></script>
+    <script>
+        // Función para mostrar el modal de membresía
+        function showMembershipModal() {
+            const modal = document.getElementById('membershipModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.querySelector('.bg-gray-800').classList.remove('scale-95', 'opacity-0');
+            }, 10);
+        }
+
+        // Función para cerrar el modal
+        function closeMembershipModal() {
+            const modal = document.getElementById('membershipModal');
+            modal.querySelector('.bg-gray-800').classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // Función para comprar membresía
+        function buyMembership() {
+            // Aquí iría la lógica para comprar el NFT de membresía
+            alert('Redirigiendo a la compra de membresía...');
+        }
+
+        // Función para mostrar el modal de inversión
+        function showInvestmentModal() {
+            const modal = document.getElementById('investmentModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.querySelector('.bg-gray-800').classList.remove('scale-95', 'opacity-0');
+            }, 10);
+        }
+
+        // Función para cerrar el modal de inversión
+        function closeInvestmentModal() {
+            const modal = document.getElementById('investmentModal');
+            modal.querySelector('.bg-gray-800').classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // Función para confirmar la inversión
+        async function confirmInvestment() {
+            const amount = document.getElementById('investmentAmount').value;
+            if (!amount || amount < 0.1) {
+                alert('Por favor, ingresa un monto válido (mínimo 0.1 SBY)');
+                return;
+            }
+            
+            try {
+                await invest(amount);
+                closeInvestmentModal();
+            } catch (error) {
+                alert('Error al procesar la inversión: ' + error.message);
+            }
+        }
+
+        // Eventos para los botones
+        document.querySelectorAll('.vote-button').forEach(button => {
+            button.addEventListener('click', async function(e) {
+                e.preventDefault();
+                if (!isSubscribed) {
+                    showMembershipModal();
+                } else {
+                    // Aquí iría la lógica para votar
+                    alert('Funcionalidad de votación en desarrollo');
+                }
+            });
+        });
+
+        document.querySelectorAll('.invest-button').forEach(button => {
+            button.addEventListener('click', async function(e) {
+                e.preventDefault();
+                if (!isSubscribed) {
+                    showMembershipModal();
+                } else {
+                    showInvestmentModal();
+                }
+            });
+        });
+
+        // Las funciones y modal de juegos se han eliminado
+    </script>
+</body>
+</html> 
+
