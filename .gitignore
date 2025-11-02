@@ -1,0 +1,27 @@
+# Build y dependencias
+node_modules/
+dist/
+build/
+target/
+
+# Entornos y editor
+.env*
+.DS_Store
+.vscode/
+.idea/
+
+# Rust / cargo
+**/*.rlib
+**/*.rmeta
+**/*.d
+
+# Web
+*.log
+*.cache
+
+/target
+.env
+nitro-devnode/
+stylus-dev-node/
+nitro-devnode/
+stylus-dev-node/
